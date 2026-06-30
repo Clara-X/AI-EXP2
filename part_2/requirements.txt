@@ -1,0 +1,18 @@
+# 手搓 GPT-2 实验依赖
+# 安装:  pip install -r requirements.txt
+# 仅 CPU 推理即可,无需 GPU。
+
+# ---- 核心数值 / 模型 ----
+torch>=2.0           # GELU(approximate='tanh') 在 1.13+ 已可用,2.x 更稳
+numpy>=1.23
+
+# ---- 可视化(注意力热力图、各章 Where-are-we 图) ----
+matplotlib>=3.6
+
+# ---- 第 01 章分词器 + 第 06 章加载 GPT-2 预训练权重 ----
+# 仓库已把 GPT-2 small 预下载到上一级的 ../models/gpt2/,无需联网。
+transformers>=4.30
+
+# ---- Notebook 运行环境 ----
+jupyter>=1.0
+ipykernel>=6.20

@@ -1,0 +1,16 @@
+# Bonus 实验依赖 (SFT vs KD on TinyStories)
+# 纯 CPU 即可运行；版本下界尽量宽松，下界即本实验验证过的最低可用版本。
+# 一键安装最低版本环境见同目录 README / 下方说明：
+#   conda create -n bonus python=3.10 -y
+#   conda run -n bonus pip install -r requirements.txt
+#
+# 说明：torch 2.2.x 仅兼容 numpy 1.x，故 numpy 上界 < 2.0；
+#       若使用更高版本 torch (>=2.3) 可放开 numpy 至 2.x。
+
+torch>=2.2
+transformers>=4.44
+datasets>=2.19
+rouge-score>=0.1.2
+numpy>=1.26,<2.0
+matplotlib>=3.8
+huggingface_hub>=0.24
