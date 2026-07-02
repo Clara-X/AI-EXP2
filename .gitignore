@@ -1,0 +1,10 @@
+.gitigore
+
+.conda/
+
+__pycache__/
+*/__pycache__/
+
+logs/
+
+bonus/checkpoints/

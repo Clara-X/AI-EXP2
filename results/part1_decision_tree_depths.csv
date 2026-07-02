@@ -1,0 +1,10 @@
+feature_type,max_depth,train_acc,test_acc,seconds
+continuous,5,0.374716,0.373250,1.37
+continuous,8,0.547303,0.527500,4.22
+continuous,10,0.667493,0.605917,11.09
+continuous,12,0.811600,0.651417,71.36
+continuous,15,0.953957,0.664500,132.37
+continuous,20,0.973645,0.659833,142.15
+discrete,5,0.598325,0.298750,11.88
+discrete,8,0.946895,0.270083,34.46
+discrete,10,0.946895,0.270083,34.54

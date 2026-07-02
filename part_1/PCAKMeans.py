@@ -36,8 +36,23 @@ class PCA:
             self  (方便链式调用)
         """
         # TODO: 实现 PCA 拟合, 从训练数据 X 学出 n_components 个主成分方向，并分别填写类中的实例属性
+        X = np.asarray(X, dtype=float) # 确保输入是 numpy 数组
+        self.mean = X.mean(axis=0)
+        X_centered = X - self.mean
 
+        cov = (X_centered.T @ X_centered) / (X_centered.shape[0] - 1)
+        eigenvalues, eigenvectors = np.linalg.eigh(cov)
+        order = np.argsort(eigenvalues)[::-1]
+        eigenvalues = eigenvalues[order]
+        eigenvectors = eigenvectors[:, order]
 
+        self.components = eigenvectors[:, :self.n_components].T
+        self.explained_variance = eigenvalues[:self.n_components]
+        total_variance = eigenvalues.sum()
+        if total_variance > 0: # 防止除零
+            self.explained_variance_ratio = self.explained_variance / total_variance # 各主成分方差占比
+        else:
+            self.explained_variance_ratio = np.zeros(self.n_components)
 
         return self
 
@@ -76,7 +91,12 @@ class KMeans:
             self.centers: (n_clusters, n_dims)
         """
         # TODO: 初始化 K 个簇中心.
-
+        points = np.asarray(points, dtype=float)
+        if self.n_clusters > len(points):
+            raise ValueError('n_clusters cannot be larger than number of points')
+        rng = np.random.default_rng(self.random_state) # 使用随机数生成器
+        indices = rng.choice(len(points), size=self.n_clusters, replace=False)
+        self.centers = points[indices].copy() # copy() 确保 centers 是独立的副本, 避免修改原始数据
 
         return self.centers
 
@@ -89,7 +109,9 @@ class KMeans:
             self.labels: (n_samples,) 每个点所属的簇编号 (0 ~ K-1)
         """
         # TODO: 把每个点分配到最近的簇中心.
-
+        points = np.asarray(points, dtype=float)
+        distances = np.sum((points[:, None, :] - self.centers[None, :, :]) ** 2, axis=2)
+        self.labels = np.argmin(distances, axis=1) # axis=1 表示按行取最小值的索引, 即每个点对应的最近簇中心编号
 
         return self.labels
 
@@ -97,7 +119,13 @@ class KMeans:
     def update_centers(self, points):
         """根据当前点的分配, 更新每个簇的中心 (簇内均值)."""
         # TODO: 根据当前 self.labels 的分配, 重新计算每个簇的中心.
-
+        points = np.asarray(points, dtype=float)
+        new_centers = self.centers.copy()
+        for cluster_idx in range(self.n_clusters):
+            mask = self.labels == cluster_idx
+            if np.any(mask):
+                new_centers[cluster_idx] = points[mask].mean(axis=0) # 计算簇内均值
+        self.centers = new_centers
 
         return self.centers
 
@@ -111,7 +139,15 @@ class KMeans:
             self
         """
         # TODO: 训练 KMeans, 反复执行 "分配点 -> 更新中心" 直到收敛.
-
+        points = np.asarray(points, dtype=float)
+        self.initialize_centers(points)
+        for _ in range(self.max_iter):
+            old_centers = self.centers.copy()
+            self.assign_points(points)
+            self.update_centers(points)
+            if np.allclose(old_centers, self.centers): # centers 没有变化, 收敛
+                break
+        self.assign_points(points)
 
         return self
 

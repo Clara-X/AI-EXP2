@@ -37,13 +37,35 @@ def information_gain(X, y, type):
     # TODO : 对离散特征/连续特征进行信息增益计算
     if type == 'discrete':
         # 离散特征
-        pass 
+        weighted_entropy = 0.0
+        for value in np.unique(X):
+            mask = X == value
+            weighted_entropy += mask.mean() * entropy(y[mask])
+        feature_ig = total_entropy - weighted_entropy
     else:
         # 连续特征
-        pass
+        values = np.unique(X)
+        if len(values) <= 1:
+            return 0, None
 
+        best_gain = -np.inf
+        best_threshold = None
+        thresholds = (values[:-1] + values[1:]) / 2
+        for threshold in thresholds:
+            left = X <= threshold
+            right = ~left
+            if not left.any() or not right.any():
+                continue
+            gain = total_entropy
+            gain -= left.mean() * entropy(y[left])
+            gain -= right.mean() * entropy(y[right])
+            if gain > best_gain:
+                best_gain = gain
+                best_threshold = threshold
 
-
+        if best_threshold is not None:
+            feature_ig = best_gain
+            feature_threshold = best_threshold
 
     return feature_ig, feature_threshold
 
@@ -110,20 +132,70 @@ class DecisionTreeClassifier:
         best_threshold = None
 
         # TODO : 遍历所有特征, 找出信息增益最大的那个作为本节点的切分依据
+        for feature_idx in range(num_features):
+            gain, threshold = information_gain(
+                _D[:, feature_idx], # D[:, feature_idx] 是当前特征的所有样本值
+                _y,
+                self.__feature_type(),
+            )
+            if gain <= best_gain:
+                continue
 
+            if self.__feature_type() == 'continuous':
+                if threshold is None:
+                    continue
+                splits = {
+                    'left': _D[:, feature_idx] <= threshold,
+                    'right': _D[:, feature_idx] > threshold,
+                }
+            else:
+                splits = {
+                    value: _D[:, feature_idx] == value
+                    for value in np.unique(_D[:, feature_idx])
+                }
 
+            if any(not mask.any() for mask in splits.values()):
+                continue
 
-
+            best_feature_idx = feature_idx
+            best_splits = splits
+            best_gain = gain
+            best_threshold = threshold
 
         return best_feature_idx, best_splits, best_threshold
 
     def __fit(self, X, y, depth):
         # TODO : 填写递归建树的逻辑
-        node = None # 请根据当前节点的特征值和标签值，创建一个 TreeNode 对象，并返回   
+        majority_class = int(np.bincount(y).argmax()) # majority_class 是当前节点的多数类, 用于叶子节点的 value 或者兜底
+        if ( # 样本全是同一类, 或者样本数小于 min_samples_split, 或者样本数小于等于 min_samples, 或者达到最大深度
+            len(np.unique(y)) == 1
+            or len(y) < self.min_samples_split
+            or len(y) <= self.min_samples
+            or (self.max_depth is not None and depth >= self.max_depth)
+        ):
+            return TreeNode(value=majority_class)
 
+        feature_idx, splits, threshold = self.__best_split(X, y)
+        if feature_idx is None or splits is None: # 没有找到合适的切分特征, 说明当前节点无法继续划分, 直接返回叶子节点
+            return TreeNode(value=majority_class)
 
+        children = {}
+        for split_value, mask in splits.items():
+            child_y = y[mask]
+            if len(child_y) == 0: # 如果划分后某个子集没有样本, 直接返回叶子节点, 叶子节点的 value 是当前节点的多数类
+                children[split_value] = TreeNode(value=majority_class)
+            elif len(child_y) <= self.min_samples: # 如果划分后某个子集的样本数小于等于 min_samples, 直接返回叶子节点
+                children[split_value] = TreeNode( # 叶子节点的 value 是当前子集的多数类
+                    value=int(np.bincount(child_y).argmax())
+                )
+            else: # 如果划分后某个子集的样本数大于 min_samples, 继续递归建树
+                children[split_value] = self.__fit(X[mask], child_y, depth + 1)
 
-
+        node = TreeNode(
+            feature_idx=feature_idx,
+            splits=children,
+            threshold=threshold,
+        ) # 请根据当前节点的特征值和标签值，创建一个 TreeNode 对象，并返回
 
         return node
 
@@ -153,9 +225,20 @@ class DecisionTreeClassifier:
         #   for x in X:
         #     从根节点 self.tree 出发, 一路向下走到叶子, 把叶子的 value 加进 y
         #     对于离散值用 self.default_class 作为未知值兜底
+        for x in X:
+            node = self.tree
+            while node is not None and node.value is None:
+                feature_value = x[node.feature_idx]
+                if node.threshold is not None:
+                    branch = 'left' if feature_value <= node.threshold else 'right'
+                else:
+                    branch = feature_value
+                node = node.splits.get(branch)
 
-
-
+            if node is None:
+                y.append(self.default_class)
+            else:
+                y.append(node.value)
 
         return y
 

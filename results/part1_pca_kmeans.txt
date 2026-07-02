@@ -1,0 +1,5 @@
+pc1_ratio=0.037958
+pc2_ratio=0.036219
+ratio_sum=0.074177
+majority_vote_accuracy=0.262000
+unique_mapped_types=12/16
